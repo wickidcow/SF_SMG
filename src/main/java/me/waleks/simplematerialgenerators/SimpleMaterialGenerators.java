@@ -21,6 +21,7 @@ public class SimpleMaterialGenerators extends JavaPlugin implements SlimefunAddo
     @Override
     public void onEnable() {
         setInstance(this);
+        getLogger().info("Small machines, endless possibilities! | Original SimpleMaterialGenerators by waleks | Maintained by wickidcow");
         saveDefaultConfig();
         SMGItemSetup.setup(this);
         getServer().getPluginManager().registerEvents(this, this);
