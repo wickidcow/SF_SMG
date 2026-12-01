@@ -6,6 +6,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/maven.yml"
 STEP = "      - name: Publish distinct immutable version tag only\n"
+TRIGGER = "        if: >-\n          startsWith(github.ref, 'refs/tags/v') ||\n          (github.event_name == 'push' && github.ref == 'refs/heads/master' &&\n          contains(github.event.head_commit.message, '[release-smg-1.0.6]'))\n"
 
 
 def verify_policy(workflow: str) -> None:
@@ -16,8 +17,22 @@ def verify_policy(workflow: str) -> None:
         raise ValueError("policy suite must run on every build")
     if "    branches: ['**']" not in before or "    tags: ['v*']" not in before:
         raise ValueError("existing build triggers must remain")
-    if not release.startswith("        if: startsWith(github.ref, 'refs/tags/v')\n"):
-        raise ValueError("only exact version tags may enter publication")
+    if not release.startswith(TRIGGER):
+        raise ValueError("only exact version tags or the explicit version marker may enter publication")
+    for guard in (
+        'test "$(git rev-parse HEAD)" = "$GITHUB_SHA"',
+        'test "$GITHUB_EVENT_NAME" = push',
+        "test \"$ARTIFACT_VERSION\" = '1.0.6'",
+        "git log -1 --format=%B | grep -Fq '[release-smg-1.0.6]'",
+        'for endpoint in "releases/tags/$TAG" "git/ref/tags/$TAG"; do',
+        "elif ! grep -Fq 'HTTP 404'",
+        'gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"',
+        'cmp "$JAR" "verified-release/$OUTPUT_NAME"',
+    ):
+        if guard not in release:
+            raise ValueError(f"missing explicit marker guard: {guard}")
+    if release.count('test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq \'.object.sha\')" = "$GITHUB_SHA"') != 2:
+        raise ValueError("current master must be verified before and immediately before tag creation")
     required = (
         'TAG="v${ARTIFACT_VERSION}"',
         'test "$GITHUB_REF" = "refs/tags/${TAG}"',
@@ -56,14 +71,14 @@ class SMGImmutableReleasePolicyTest(unittest.TestCase):
 
     def test_main_push_cannot_publish(self):
         self.mutate(
-            "if: startsWith(github.ref, 'refs/tags/v')",
-            "if: github.ref_name == github.event.repository.default_branch",
+            TRIGGER,
+            "        if: github.ref_name == github.event.repository.default_branch\n",
         )
 
     def test_manual_dispatch_cannot_publish(self):
         self.mutate(
-            "if: startsWith(github.ref, 'refs/tags/v')",
-            "if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')",
+            TRIGGER,
+            "        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')\n",
         )
 
     def test_tag_must_match_canonical_version(self):
@@ -77,7 +92,8 @@ class SMGImmutableReleasePolicyTest(unittest.TestCase):
         )
 
     def test_existing_release_rejection_is_required(self):
-        self.mutate("            exit 1\n", "            true\n")
+        self.mutate("refuse reupload or republish.\" >&2\n            exit 1\n",
+                    "refuse reupload or republish.\" >&2\n            true\n")
 
     def test_existing_release_upload_is_forbidden(self):
         self.mutate(
@@ -93,6 +109,15 @@ class SMGImmutableReleasePolicyTest(unittest.TestCase):
 
     def test_jar_must_exist(self):
         self.mutate('test -s "$JAR"', 'test -n "$JAR"')
+
+    def test_marker_must_be_version_specific(self):
+        self.mutate(TRIGGER, TRIGGER.replace("[release-smg-1.0.6]", "[release]"))
+
+    def test_absence_check_must_fail_closed(self):
+        self.mutate("elif ! grep -Fq 'HTTP 404'", "elif ! grep -Fq 'HTTP 403'")
+
+    def test_published_bytes_must_be_rechecked(self):
+        self.mutate('cmp "$JAR" "verified-release/$OUTPUT_NAME"', 'true')
 
     def test_ci_policy_suite_must_execute(self):
         self.mutate("test_immutable_release_policy.py' -v", "test_immutable_release_policy.py' --skip")
