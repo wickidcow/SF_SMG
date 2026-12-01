@@ -3,6 +3,8 @@
 from pathlib import Path
 import unittest
 
+from test_immutable_release_policy import TRIGGER, verify_policy
+
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/maven.yml"
 START = "      - name: Compile supported Paper API lines\n"
 END = "      - name: Full baseline tests and independent reproducible build\n"
@@ -26,8 +28,8 @@ def verify(workflow: str) -> None:
         raise ValueError("Java21 universal baseline and JUnit verification must remain")
     if 'cmp "target/$OUTPUT_NAME" "dist/$OUTPUT_NAME"' not in suffix:
         raise ValueError("independent artifact reproducibility must remain")
-    if "if: startsWith(github.ref, 'refs/tags/v')" not in suffix:
-        raise ValueError("tag-only immutable release guard must remain")
+    # Reuse the complete release contract rather than a weaker substring check.
+    verify_policy(workflow)
 
 
 class StablePaperCompilePolicyTest(unittest.TestCase):
@@ -68,8 +70,8 @@ class StablePaperCompilePolicyTest(unittest.TestCase):
                     'echo reproducibility skipped')
 
     def test_immutable_publisher_must_remain(self):
-        self.mutate("if: startsWith(github.ref, 'refs/tags/v')",
-                    "if: github.event_name == 'workflow_dispatch'")
+        self.mutate(TRIGGER,
+                    "        if: github.event_name == 'workflow_dispatch'\n")
 
     def test_policy_tests_must_run(self):
         self.mutate("test_stable_paper_compile_policy.py' -v",
