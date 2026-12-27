@@ -13,7 +13,7 @@
 
 ## Checking a generator
 
-Right-click a placed generator to see its status above your hotbar. Sneak and right-click its top face with a chest to install storage. Green means active, yellow means the output needs space, and red means storage is missing or the generator is disabled. Check again after making changes.
+Right-click a placed generator to get a private chat message with its status and next steps. Only the player who clicked sees the message. The action bar stays available for SlimeGlue. Sneak and right-click its top face with a chest to install storage. Green means active, yellow means the output needs space, and red means storage is missing or the generator is disabled. Check again after making changes.
 
 ## Preserved Albion behavior
 

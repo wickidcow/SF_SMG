@@ -87,27 +87,29 @@ class MaterialGeneratorTest {
         generator.showStatus(event);
         generator.showStatus(event);
         verify(event, never()).cancel();
+        verify(player, never()).sendMessage(any(Component.class));
         generator.showStatus(event);
         verify(event).cancel();
-        verify(player).sendActionBar(Component.text("SMG • Active", NamedTextColor.GREEN));
+        verify(player, never()).sendActionBar(any(Component.class));
+        verify(player).sendMessage(Component.text("[SMG] This machine is active. Check the chest above for items.", NamedTextColor.GREEN));
     }
 
     @Test void statusTracksStorageAndSettingsWithoutChangingProduction() {
         block.getRelative(BlockFace.UP).setType(Material.AIR);
-        assertEquals(Component.text("SMG • Inactive — Place a chest directly on top", NamedTextColor.RED), generator.status(block));
+        assertEquals(Component.text("[SMG] This machine needs a chest above it to collect items. Sneak and right-click the top with a chest.", NamedTextColor.RED), generator.status(block));
         block.getRelative(BlockFace.UP).setType(Material.CHEST);
         var inv = target(block);
         for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, new ItemStack(Material.DIRT, 63));
         tick(block, 3);
-        assertEquals(Component.text("SMG • Paused — Make room in the container", NamedTextColor.YELLOW), generator.status(block));
+        assertEquals(Component.text("[SMG] Output paused. Make room in the container above to resume.", NamedTextColor.YELLOW), generator.status(block));
         inv.setItem(0, new ItemStack(Material.COBBLESTONE, 63));
-        assertEquals(Component.text("SMG • Active", NamedTextColor.GREEN), generator.status(block));
+        assertEquals(Component.text("[SMG] This machine is active. Check the chest above for items.", NamedTextColor.GREEN), generator.status(block));
         assertEquals(63, inv.getItem(0).getAmount());
         tick(block, 1);
         assertEquals(64, inv.getItem(0).getAmount());
         config.set("generators.cobblestone.enabled", false);
         generator.refreshSettings();
-        assertEquals(Component.text("SMG • Inactive — Generator disabled", NamedTextColor.RED), generator.status(block));
+        assertEquals(Component.text("[SMG] This generator is disabled. Ask a server admin for help.", NamedTextColor.RED), generator.status(block));
     }
 
     @Test void configuredCadenceAndOutputRemainExact() {

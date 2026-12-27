@@ -17,6 +17,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.Chest;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -76,16 +77,16 @@ public class MaterialGenerator extends SlimefunItem {
         }
         event.getClickedBlock().ifPresent(block -> {
             event.cancel();
-            event.getPlayer().sendActionBar(status(block));
+            event.getPlayer().sendMessage(status(block));
         });
     }
 
     Component status(Block block) {
         if (!enabled || output == null) {
-            return Component.text("SMG • Inactive — Generator disabled", NamedTextColor.RED);
+            return Component.text("[SMG] This generator is disabled. Ask a server admin for help.", NamedTextColor.RED);
         }
         if (!(block.getRelative(BlockFace.UP).getState() instanceof InventoryHolder holder)) {
-            return Component.text("SMG • Inactive — Place a chest directly on top", NamedTextColor.RED);
+            return Component.text("[SMG] This machine needs a chest above it to collect items. Sneak and right-click the top with a chest.", NamedTextColor.RED);
         }
 
         Inventory inventory = holder.getInventory();
@@ -93,10 +94,12 @@ public class MaterialGenerator extends SlimefunItem {
         for (ItemStack stack : inventory.getStorageContents()) {
             if (stack == null || stack.getType().isAir()
                     || (stack.getAmount() < limit && output.isSimilar(stack))) {
-                return Component.text("SMG • Active", NamedTextColor.GREEN);
+                String target = holder instanceof Chest ? "chest" : "container";
+                return Component.text("[SMG] This machine is active. Check the " + target + " above for items.",
+                        NamedTextColor.GREEN);
             }
         }
-        return Component.text("SMG • Paused — Make room in the container", NamedTextColor.YELLOW);
+        return Component.text("[SMG] Output paused. Make room in the container above to resume.", NamedTextColor.YELLOW);
     }
 
     public void tick(@Nonnull Block block) {
