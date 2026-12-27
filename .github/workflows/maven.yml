@@ -132,7 +132,7 @@ jobs:
             test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')" = "$GITHUB_SHA"
             gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" >/dev/null
           fi
-          gh release create "$TAG" "$JAR" --verify-tag --repo "$GITHUB_REPOSITORY" --title "SimpleMaterialGenerators $ARTIFACT_VERSION" --notes 'Includes maintained decorative startup branding and the previously merged presentation/API cleanup under a new immutable version. Eleven generator regressions protect configured cadence, inventory-full retry, template metadata, negative-coordinate cleanup and world isolation. Existing generator IDs, recipes, output quantities and rates are unchanged. Paper26.3 is primary with the1.21.11/Java21 baseline retained. Mocks are not a populated-world or Folia certificate.'
+          gh release create "$TAG" "$JAR" --verify-tag --repo "$GITHUB_REPOSITORY" --title "SimpleMaterialGenerators $ARTIFACT_VERSION" --notes 'Right-click a generator for private chat instructions. SMG leaves the action bar free and stays quiet during sneak placement. Check the container above for output, add a chest if missing, or clear space if paused. Existing generator IDs, recipes, rates and storage behavior are unchanged. Includes 13 automated generator tests.'
           mkdir -p verified-release
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$OUTPUT_NAME" --dir verified-release
           cmp "$JAR" "verified-release/$OUTPUT_NAME"
