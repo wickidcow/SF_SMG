@@ -11,6 +11,10 @@
 > [!IMPORTANT]
 > SF_SMG is an unofficial, independently maintained downstream fork. **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 
+## Checking a generator
+
+Right-click a placed generator to see its status above your hotbar. Sneak and right-click its top face with a chest to install storage. Green means active, yellow means the output needs space, and red means storage is missing or the generator is disabled. Check again after making changes.
+
 ## Preserved Albion behavior
 
 The maintained line keeps the working expanded generator set from the Albion `MODIFIED v0.3` build, `/smg reload`, configurable generator enable/rate values, and output into any `InventoryHolder` above the generator.

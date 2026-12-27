@@ -4,6 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import io.github.thebusybiscuit.slimefun4.api.MinecraftVersion;
+import io.github.thebusybiscuit.slimefun4.api.events.PlayerRightClickEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
+import java.util.Optional;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
@@ -69,6 +75,39 @@ class MaterialGeneratorTest {
         int result = 0;
         for (ItemStack item : inventory.getStorageContents()) if (item != null && !item.getType().isAir()) result += item.getAmount();
         return result;
+    }
+
+    @Test void statusClickRespectsPlacementAndOffhand() {
+        var event = mock(PlayerRightClickEvent.class);
+        var player = mock(Player.class);
+        when(event.getPlayer()).thenReturn(player);
+        when(event.getClickedBlock()).thenReturn(Optional.of(block));
+        when(event.getHand()).thenReturn(EquipmentSlot.OFF_HAND, EquipmentSlot.HAND);
+        when(player.isSneaking()).thenReturn(true, false);
+        generator.showStatus(event);
+        generator.showStatus(event);
+        verify(event, never()).cancel();
+        generator.showStatus(event);
+        verify(event).cancel();
+        verify(player).sendActionBar(Component.text("SMG • Active", NamedTextColor.GREEN));
+    }
+
+    @Test void statusTracksStorageAndSettingsWithoutChangingProduction() {
+        block.getRelative(BlockFace.UP).setType(Material.AIR);
+        assertEquals(Component.text("SMG • Inactive — Place a chest directly on top", NamedTextColor.RED), generator.status(block));
+        block.getRelative(BlockFace.UP).setType(Material.CHEST);
+        var inv = target(block);
+        for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, new ItemStack(Material.DIRT, 63));
+        tick(block, 3);
+        assertEquals(Component.text("SMG • Paused — Make room in the container", NamedTextColor.YELLOW), generator.status(block));
+        inv.setItem(0, new ItemStack(Material.COBBLESTONE, 63));
+        assertEquals(Component.text("SMG • Active", NamedTextColor.GREEN), generator.status(block));
+        assertEquals(63, inv.getItem(0).getAmount());
+        tick(block, 1);
+        assertEquals(64, inv.getItem(0).getAmount());
+        config.set("generators.cobblestone.enabled", false);
+        generator.refreshSettings();
+        assertEquals(Component.text("SMG • Inactive — Generator disabled", NamedTextColor.RED), generator.status(block));
     }
 
     @Test void configuredCadenceAndOutputRemainExact() {

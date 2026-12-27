@@ -1,5 +1,7 @@
 package me.waleks.simplematerialgenerators.items;
 
+import io.github.thebusybiscuit.slimefun4.api.events.PlayerRightClickEvent;
+import io.github.thebusybiscuit.slimefun4.core.handlers.BlockUseHandler;
 import io.github.thebusybiscuit.slimefun4.api.items.ItemGroup;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItem;
 import io.github.thebusybiscuit.slimefun4.api.items.SlimefunItemStack;
@@ -7,6 +9,9 @@ import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
 import me.mrCookieSlime.CSCoreLibPlugin.Configuration.Config;
 import me.mrCookieSlime.Slimefun.Objects.handlers.BlockTicker;
 import me.waleks.simplematerialgenerators.SimpleMaterialGenerators;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -49,6 +54,7 @@ public class MaterialGenerator extends SlimefunItem {
 
     @Override
     public void preRegister() {
+        addItemHandler((BlockUseHandler) this::showStatus);
         addItemHandler(new BlockTicker() {
             @Override
             @SuppressWarnings("deprecation")
@@ -62,6 +68,35 @@ public class MaterialGenerator extends SlimefunItem {
                 return true;
             }
         });
+    }
+
+    void showStatus(PlayerRightClickEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND || event.getPlayer().isSneaking()) {
+            return;
+        }
+        event.getClickedBlock().ifPresent(block -> {
+            event.cancel();
+            event.getPlayer().sendActionBar(status(block));
+        });
+    }
+
+    Component status(Block block) {
+        if (!enabled || output == null) {
+            return Component.text("SMG • Inactive — Generator disabled", NamedTextColor.RED);
+        }
+        if (!(block.getRelative(BlockFace.UP).getState() instanceof InventoryHolder holder)) {
+            return Component.text("SMG • Inactive — Place a chest directly on top", NamedTextColor.RED);
+        }
+
+        Inventory inventory = holder.getInventory();
+        int limit = Math.min(inventory.getMaxStackSize(), output.getMaxStackSize());
+        for (ItemStack stack : inventory.getStorageContents()) {
+            if (stack == null || stack.getType().isAir()
+                    || (stack.getAmount() < limit && output.isSimilar(stack))) {
+                return Component.text("SMG • Active", NamedTextColor.GREEN);
+            }
+        }
+        return Component.text("SMG • Paused — Make room in the container", NamedTextColor.YELLOW);
     }
 
     public void tick(@Nonnull Block block) {

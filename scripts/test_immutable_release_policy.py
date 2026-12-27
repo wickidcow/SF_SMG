@@ -6,7 +6,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/maven.yml"
 STEP = "      - name: Publish distinct immutable version tag only\n"
-TRIGGER = "        if: >-\n          startsWith(github.ref, 'refs/tags/v') ||\n          (github.event_name == 'push' && github.ref == 'refs/heads/master' &&\n          contains(github.event.head_commit.message, '[release-smg-1.0.6]'))\n"
+TRIGGER = "        if: >-\n          startsWith(github.ref, 'refs/tags/v') ||\n          (github.event_name == 'push' && github.ref == 'refs/heads/master' &&\n          contains(github.event.head_commit.message, '[release-smg-1.0.7]'))\n"
 
 
 def verify_policy(workflow: str) -> None:
@@ -22,8 +22,8 @@ def verify_policy(workflow: str) -> None:
     for guard in (
         'test "$(git rev-parse HEAD)" = "$GITHUB_SHA"',
         'test "$GITHUB_EVENT_NAME" = push',
-        "test \"$ARTIFACT_VERSION\" = '1.0.6'",
-        "git log -1 --format=%B | grep -Fq '[release-smg-1.0.6]'",
+        "test \"$ARTIFACT_VERSION\" = '1.0.7'",
+        "git log -1 --format=%B | grep -Fq '[release-smg-1.0.7]'",
         'for endpoint in "releases/tags/$TAG" "git/ref/tags/$TAG"; do',
         "elif ! grep -Fq 'HTTP 404'",
         'gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"',
@@ -111,7 +111,7 @@ class SMGImmutableReleasePolicyTest(unittest.TestCase):
         self.mutate('test -s "$JAR"', 'test -n "$JAR"')
 
     def test_marker_must_be_version_specific(self):
-        self.mutate(TRIGGER, TRIGGER.replace("[release-smg-1.0.6]", "[release]"))
+        self.mutate(TRIGGER, TRIGGER.replace("[release-smg-1.0.7]", "[release]"))
 
     def test_absence_check_must_fail_closed(self):
         self.mutate("elif ! grep -Fq 'HTTP 404'", "elif ! grep -Fq 'HTTP 403'")
